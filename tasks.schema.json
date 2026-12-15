@@ -1,0 +1,459 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "kind": {
+            "const": "number"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "solution": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mistake": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "number"
+          },
+          "alternative": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chart": {
+            "$ref": "#/definitions/chart"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "skills",
+          "level",
+          "kind",
+          "prompt",
+          "data",
+          "hints",
+          "solution",
+          "mistake",
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "kind": {
+            "const": "choice"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "solution": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mistake": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "answer": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "alternative": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chart": {
+            "$ref": "#/definitions/chart"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "skills",
+          "level",
+          "kind",
+          "prompt",
+          "data",
+          "hints",
+          "solution",
+          "mistake",
+          "options",
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "kind": {
+            "const": "essay"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "solution": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mistake": {
+            "type": "string",
+            "minLength": 1
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 3,
+            "uniqueItems": true
+          },
+          "alternative": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chart": {
+            "$ref": "#/definitions/chart"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "skills",
+          "level",
+          "kind",
+          "prompt",
+          "data",
+          "hints",
+          "solution",
+          "mistake",
+          "criteria"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "kind": {
+            "const": "case"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "solution": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mistake": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "answer": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 3,
+            "uniqueItems": true
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 6,
+            "uniqueItems": true,
+            "maxItems": 15
+          },
+          "budget": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "alternative": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chart": {
+            "$ref": "#/definitions/chart"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "skills",
+          "level",
+          "kind",
+          "prompt",
+          "data",
+          "hints",
+          "solution",
+          "mistake",
+          "options",
+          "answer",
+          "criteria",
+          "sources",
+          "budget",
+          "model"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "definitions": {
+    "chart": {
+      "type": "object",
+      "required": [
+        "name",
+        "values"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
