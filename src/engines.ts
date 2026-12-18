@@ -163,6 +163,8 @@ export function box(index: number, seed: number) {
     return inputs.map((input, j) => {
       const history = inputs.slice(0, j);
       const expected = information(history, input);
+      const before = remaining(history).length,
+        after = remaining([...history, input]).length;
       const best = domain
         .map((pair) => ({ pair, bits: information(history, pair) }))
         .reduce((a, b) => (b.bits > a.bits ? b : a));
@@ -175,7 +177,13 @@ export function box(index: number, seed: number) {
         label(input) +
         " → " +
         sequence([...history, input], target).at(-1) +
-        ". Ожидалось " +
+        ". Версий: " +
+        before +
+        " → " +
+        after +
+        ". Получено " +
+        Math.log2(before / after).toFixed(2) +
+        " бит. Ожидалось " +
         expected.toFixed(2) +
         " бит" +
         (best.bits > expected + 1e-9
@@ -189,6 +197,9 @@ export function box(index: number, seed: number) {
     });
   }
   return {
+    index,
+    k,
+    m,
     rules: rules.map((r) => r[0]),
     target,
     sequence,

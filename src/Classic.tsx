@@ -8,11 +8,13 @@ export function Exercise({
   save,
   limit,
   reveal,
+  confidence,
 }: {
   t: Task;
   save: (l: Log) => void;
   limit: number;
   reveal: () => void;
+  confidence: React.ReactNode;
 }) {
   const [input, setInput] = useState(""),
     [note, setNote] = useState(""),
@@ -132,6 +134,26 @@ export function Exercise({
           onChange={(e) => setInput(e.target.value)}
         />
       )}
+      {!review && "criteria" in t && (
+        <div className="answer-guide">
+          <b>Что написать в ответе</b>
+          <p>
+            {t.kind === "case"
+              ? "Назовите версию и факт из открытого источника. Какой другой вариант он исключает? Чего пока нельзя утверждать?"
+              : t.category === 2
+                ? "Запишите допущения, расчёт с единицами и итоговый диапазон. Что сильнее всего изменит оценку?"
+                : t.category === 5
+                  ? "Опишите возможную причину, альтернативное объяснение и проверку, которая поможет их различить."
+                  : t.category === 6
+                    ? "Покажите цепочку изменений. Что изменится сразу, что с задержкой и где стоит вмешаться?"
+                    : "Назовите решение и сравните его с альтернативой. При каком условии вы измените свой выбор?"}
+          </p>
+          <small>
+            После отправки сравните своё решение с разбором и отметьте только
+            выполненные критерии.
+          </small>
+        </div>
+      )}
       <textarea
         disabled={review}
         placeholder={
@@ -142,6 +164,10 @@ export function Exercise({
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
+      {!review &&
+        (t.kind === "essay" || !!input.trim()) &&
+        (!("criteria" in t) || !!note.trim()) &&
+        confidence}
       {t.hints.slice(0, h).map((x) => (
         <p key={x}>{x}</p>
       ))}

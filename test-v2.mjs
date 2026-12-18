@@ -6,6 +6,20 @@ import { graphs, dataSets, cases } from "./src/scenarios.ts";
 import { speechPack, modes } from "./src/speech.ts";
 import { principles, principleById } from "./src/principles.ts";
 import {
+  classicLessons,
+  labLessons,
+  speechLessons,
+} from "./src/content/lessons.ts";
+import {
+  lessons,
+  calculation,
+  checkAnswer,
+  forecastInput,
+  prediction,
+  rivalOf,
+  suggest,
+} from "./src/boxLesson.ts";
+import {
   day,
   interval,
   calibration,
@@ -18,6 +32,41 @@ import {
 } from "./src/learning.ts";
 import { signal, lexical } from "./src/sound.ts";
 const speeches = speechPack(JSON.parse(readFileSync("src/content/ru.json")));
+assert.deepEqual(
+  [
+    classicLessons.length,
+    labLessons.length,
+    speechLessons.length,
+    lessons.length,
+  ],
+  [10, 5, 12, 10],
+);
+for (const [method, goal, plan, question, choices, answer, explanation] of [
+  ...classicLessons,
+  ...labLessons,
+  ...speechLessons,
+]) {
+  assert(method && goal && plan && question && explanation && choices[answer]);
+  assert.equal(new Set(choices).size, 2);
+}
+for (let i = 0; i < 10; i++) {
+  const m = box(i, 924517),
+    rows = [];
+  while (rows.length < m.budget && m.remaining(rows).length > 1) {
+    const input =
+      i === 1
+        ? [
+            [5, 0],
+            [2, 0],
+          ][rows.length]
+        : suggest(m, rows).input;
+    for (const id of m.remaining(rows)) {
+      assert(!calculation(m, rows, input, id).includes("undefined"));
+    }
+    rows.push(input);
+  }
+  assert.deepEqual(m.remaining(rows), [m.target]);
+}
 for (const blitz of speeches.filter((s) => s.mode === 1)) {
   assert.equal(new Set(blitz.steps).size, 20);
   assert(blitz.steps.every((q) => !q.includes("undefined")));
@@ -202,6 +251,15 @@ for (let m = 0; m < 10; m++)
       "Не различимы " + m + " seed " + seed,
     );
     assert.deepEqual(model.remaining(probes), [model.target]);
+    const point = forecastInput(model, probes);
+    const result = prediction(model, probes, point, model.target);
+    const truth = model.sequence(probes, model.target);
+    const rival = rivalOf(model, probes, model.target);
+    const evidence = rival.values.findIndex((v, j) => v !== truth[j]);
+    assert(evidence >= 0);
+    assert(checkAnswer(model, probes, model.target, evidence, result).ok);
+    assert(!checkAnswer(model, probes, model.target, probes.length, result).ok);
+    assert(!checkAnswer(model, probes, model.target, evidence, result + 1).ok);
   }
 for (const c of cities) {
   const cheap = replay(c, [2, 2, 2, 2, 2, 2], 73);

@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "node --experimental-strip-types test.mjs && node audit.mjs && node --experimental-strip-types test-v2.mjs",
-    "test:browser": "playwright test browser.spec.ts --reporter=line",
+    "test:browser": "playwright test browser.spec.ts --reporter=line --output=test-results/playwright",
     "preview": "vite preview"
   },
   "dependencies": {

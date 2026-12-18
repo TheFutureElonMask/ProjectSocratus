@@ -1,4 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+const practice = async (page: Page) => {
+  await page
+    .getByRole("button", { name: "Начать практику", exact: true })
+    .click();
+};
 test.use({
   channel: "chrome",
   launchOptions: {
@@ -27,17 +32,20 @@ test("Локальный тренажёр и офлайн", async ({ page, conte
   );
   await page.locator(".card").nth(1).click();
   await page.getByText("Встреча поездов").click();
+  await practice(page);
   await page.getByPlaceholder("Числовой ответ").fill("3");
   await page.getByText("Проверить", { exact: true }).click();
   await page.reload();
   await navigate("Повторение");
   await page.locator(".row").click();
+  await practice(page);
   await page.getByPlaceholder("Числовой ответ").fill("2");
   await page.getByText("Проверить", { exact: true }).click();
   await expect(page.locator("main")).toContainText("Верно!");
   await navigate("Главная");
   await page.locator(".card").nth(4).click();
   await page.getByText("Исчезнувшая выручка").click();
+  await practice(page);
   for (const i of [0, 2, 3]) await page.locator(".option").nth(i).click();
   await expect(page.locator(".option").nth(1)).toBeDisabled();
   await page.getByText("Сбой выгрузки", { exact: true }).click();
@@ -58,10 +66,12 @@ test("Локальный тренажёр и офлайн", async ({ page, conte
   await navigate("Главная");
   await page.locator(".card").nth(9).click();
   await page.getByText("Накопительный отчёт").click();
+  await practice(page);
   await expect(page.locator("figure svg").first()).toBeVisible();
   await navigate("Главная");
   await page.locator(".card").nth(2).click();
   await page.getByText("Кофе на вокзале").click();
+  await practice(page);
   await expect(page.getByText("Сравнить с разбором")).toBeDisabled();
   await page.locator("textarea:visible").fill("12000 × 0,1 × 1,1 = 1320 чашек");
   await page.getByText("Сравнить с разбором").click();
@@ -76,12 +86,14 @@ test("Перенос принципа на незнакомый пример б�
   await page.goto("http://localhost:4173");
   await page.locator(".card").nth(1).click();
   await page.getByText("Встреча поездов").click();
+  await practice(page);
   await page.getByPlaceholder("Числовой ответ").fill("3");
   await page.getByText("Проверить", { exact: true }).click();
   await expect(page.locator("main")).toContainText(
     "Относительная скорость и общий поток",
   );
   await page.getByText("Проверить на новом примере").click();
+  await practice(page);
   await expect(page.locator(".session h2")).toHaveText("Гонка по кругу");
   await expect(page.getByPlaceholder("Числовой ответ")).toHaveValue("");
 });
@@ -93,6 +105,7 @@ test("Блиц: пауза, 10 вопросов и сохранение врем
   await page.locator("aside").getByTitle("Речевой тренажёр").click();
   await page.locator(".chips").getByText("Быстрый ответ").click();
   await page.locator(".row").first().click();
+  await practice(page);
   await page.locator(".studio select").first().selectOption("0");
   await page.getByText("Без записи", { exact: true }).click();
   await page.getByRole("button", { name: "Пауза", exact: true }).click();
@@ -118,6 +131,144 @@ test("Блиц: пауза, 10 вопросов и сохранение врем
   for (const q of questions)
     await expect(page.locator("main")).toContainText(q + " — ");
 });
+async function openBox(page: Page, index = 1) {
+  await page.goto("http://localhost:4173");
+  await page.locator(".portal").nth(1).click();
+  await page.locator(".chips").getByText("Чёрный ящик").click();
+  await page.locator(".row").nth(index).click();
+}
+test("Остатки: урок без оценки, две проверки версий, прогноз и чистый старт", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:4173");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("link", { name: "Разобрать пример" }).click();
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await expect(page.locator(".method")).toContainText("8 mod 6 = 2");
+  await expect(page.locator(".session time")).toHaveCount(0);
+  await expect(page.getByLabel("Уверенность")).toHaveCount(0);
+  await expect(page.locator(".lesson-start button")).toBeInViewport({
+    ratio: 1,
+  });
+  await click("Начать с учителем");
+  await expect(page.locator(".box-work .primary")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".box-rule b")).toHaveText(["0", "4", "0", "5"]);
+  await click("Отправить 5 в ящик");
+  const rules = page.locator("button.box-rule");
+  await rules.nth(1).click();
+  await click("Проверить выбор");
+  await expect(page.getByRole("status")).toContainText("даёт 4");
+  await rules.nth(1).click();
+  await rules.first().click();
+  await click("Проверить выбор");
+  await expect(page.getByRole("status")).toContainText("все строки");
+  await rules.nth(2).click();
+  await click("Проверить выбор");
+  await expect(page.locator(".box-rule")).toHaveCount(2);
+  await click("Отправить 2 в ящик");
+  await rules.first().click();
+  await click("Проверить выбор");
+  await page.getByPlaceholder("Ваш прогноз").fill("9");
+  await click("Проверить прогноз");
+  await expect(page.getByRole("status")).toContainText("Пока не совпало");
+  await page.getByText("Показать расчёт").click();
+  await expect(page.locator(".lesson-help[open]")).toContainText(
+    "4 − 0 × 6 (остаток) → 4",
+  );
+  await page.getByPlaceholder("Ваш прогноз").fill("4");
+  await click("Проверить прогноз");
+  await expect(page.locator(".session")).toContainText("Вы нашли правило");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375,
+  );
+  await click("Начать практику");
+  await expect(page.locator(".session time")).toHaveText("0:00");
+  await expect(page.locator(".box-work")).toContainText("Опыты: 0 из 3");
+  await expect(page.locator(".observations")).toHaveCount(0);
+  await expect(page.locator(".box-rule b")).toHaveCount(0);
+  await page.reload();
+  await page.getByTitle("Меню").click();
+  await page.locator("aside").getByTitle("История").click();
+  await expect(page.locator("main")).toContainText(
+    "Здесь появятся ваши результаты",
+  );
+});
+test("Практика: воспроизводимый ящик, доказательство и разбор", async ({
+  page,
+}) => {
+  await openBox(page, 0);
+  await page.getByRole("button", { name: "Практика", exact: true }).click();
+  await page.getByText("Настроить вариант").click();
+  await page.getByLabel("Код опыта").fill("0");
+  await practice(page);
+  await page.getByText("Отправить 0 в ящик").click();
+  await page.getByLabel("x", { exact: true }).selectOption("1");
+  await page.getByText("Отправить 1 в ящик").click();
+  await page.getByText("Перейти к ответу").click();
+  await page.getByText("1x − 2", { exact: true }).click();
+  await page.getByLabel("Опыт для обоснования").selectOption("0");
+  await page.getByPlaceholder("Ваш прогноз").fill("1");
+  await page.getByLabel("Уверенность").selectOption("90");
+  await page.getByText("Проверить решение").click();
+  await expect(page.locator("main")).toContainText("Зачтено");
+  await expect(page.locator(".box-feedback")).toContainText(
+    "Альтернатива исключена верно",
+  );
+  await page.getByText("Как выбрать более полезный опыт?").click();
+  await expect(page.locator(".box-feedback")).toContainText("дал бы в среднем");
+  await page.reload();
+  await page.locator("aside").getByTitle("История").click();
+  await page.locator("summary").first().click();
+  await expect(page.locator("main")).toContainText("Код опыта 0");
+  await expect(page.locator("main")).toContainText("90%");
+  await expect(page.locator("main")).toContainText("Прогноз для 3: 1");
+});
+test("Контроль не раскрывает правила, расчёт или учебные подсказки", async ({
+  page,
+}) => {
+  await openBox(page, 4);
+  await page.locator(".lesson-modes").getByText("Контроль").click();
+  await expect(page.locator(".method")).toHaveCount(0);
+  await page.getByText("Начать контроль").click();
+  await expect(page.locator(".machine select")).toHaveCount(2);
+  await expect(
+    page.locator(".box-rule b,.lesson-help,.session .purple"),
+  ).toHaveCount(0);
+  await page.getByText("Отправить (0, 0) в ящик").click();
+  await page.getByText("Перейти к ответу").click();
+  await page.locator("button.box-rule").first().click();
+  await page.getByLabel("Опыт для обоснования").selectOption("1");
+  await page.getByPlaceholder("Ваш прогноз").fill("0");
+  await page.getByText("Проверить решение").click();
+  await expect(page.locator("main")).toContainText("Стоит повторить");
+  await expect(page.locator(".box-feedback")).toContainText(
+    "Угадать недостаточно",
+  );
+});
+test("Импровизация: пример до записи и бесплатное объяснение в практике", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:4173");
+  await page.locator(".portal").first().click();
+  await page.locator(".row").first().click();
+  await expect(page.locator(".method")).toContainText("PREP");
+  await page.locator(".warmup button").last().click();
+  await expect(page.getByRole("status")).toContainText("Лучше так");
+  await expect(page.locator(".studio,time")).toHaveCount(0);
+  await practice(page);
+  await page.getByText("3. Пример").click();
+  await expect(page.locator(".prep-guide")).toContainText(
+    "Вспомните конкретный случай",
+  );
+  await page.getByText("Убрать опоры").click();
+  await expect(page.locator(".prep-stages")).toHaveCount(0);
+  await page.getByText("Как выполнять").click();
+  await expect(page.locator(".lesson-tools")).toContainText(
+    "Позиция → причина",
+  );
+  await expect(page.getByLabel("Уверенность")).toHaveCount(0);
+});
 test("2.0 · лаборатории и гибрид", async ({ page }) => {
   await page.goto("http://localhost:4173");
   const nav = async (t: string) => page.locator("aside").getByTitle(t).click();
@@ -125,21 +276,8 @@ test("2.0 · лаборатории и гибрид", async ({ page }) => {
     await nav("Симуляции");
     await page.locator(".chips").getByText(name, { exact: true }).click();
     await page.locator(".row").first().click();
+    await practice(page);
   };
-  await lab("Чёрный ящик");
-  await page.getByLabel("Код опыта", { exact: false }).fill("0");
-  await page.getByText("Испытать").click();
-  await expect(page.locator("main")).toContainText("бит");
-  await page.locator("fieldset select").first().selectOption("1");
-  await page.getByText("Испытать").click();
-  await page.getByText("1x − 2", { exact: true }).click();
-  await page.getByPlaceholder("Ожидаемый выход").fill("1");
-  await page
-    .getByPlaceholder("Вывод, обоснование", { exact: false })
-    .fill("При нуле выходит −2, при единице −1. Сдвиг −2, наклон 1.");
-  await page.getByText("Показать разбор").click();
-  await expect(page.locator("main")).toContainText("Модель согласуется");
-  await expect(page.locator("main")).toContainText("дал бы в среднем");
   await lab("Научная лаборатория");
   await page
     .getByPlaceholder("Если изменить", { exact: false })
@@ -205,11 +343,15 @@ test("2.0 · лаборатории и гибрид", async ({ page }) => {
   await nav("Гибридные тренировки");
   await expect(page.locator(".row")).toHaveCount(30);
   await page.locator(".row").first().click();
-  await page.getByLabel("Уверенность").selectOption("70");
+  await practice(page);
   await page.locator(".option").first().click();
+  await page.getByLabel("Уверенность").selectOption("70");
   await page.getByText("Проверить", { exact: true }).click();
   await page.getByText("Перейти к устной защите").click();
-  await expect(page.getByText("Устная защита", { exact: true })).toBeVisible();
+  await practice(page);
+  await expect(
+    page.getByRole("heading", { name: "Устная защита", exact: true }),
+  ).toBeVisible();
   await page.locator(".studio select").first().selectOption("0");
   await page.getByText("Без записи", { exact: true }).click();
   await page.getByText("Завершить ответ").click();
@@ -229,6 +371,7 @@ test("Лаборатория: сравнение факторов и восст�
   await page.locator("aside").getByTitle("Симуляции").click();
   await page.locator(".chips").getByText("Научная лаборатория").click();
   await page.locator(".row").first().click();
+  await practice(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page
     .getByPlaceholder("Если изменить", { exact: false })
@@ -280,6 +423,7 @@ test("2.0 · отказ в микрофоне, диалог и контроль"
   await page.locator(".chips").getByText("Диалог", { exact: true }).click();
   await expect(page.locator(".row")).toHaveCount(25);
   await page.locator(".row").first().click();
+  await practice(page);
   await page.getByText("Начать с микрофоном").click();
   await expect(page.getByRole("status")).toContainText("Микрофон недоступен");
   await page.locator(".studio select").first().selectOption("0");
@@ -304,6 +448,7 @@ test.describe("Тестовое аудиоустройство", () => {
       page.locator("aside").getByTitle(t).click();
     await nav("Речевой тренажёр");
     await page.locator(".row").first().click();
+    await practice(page);
     await page.locator(".studio select").first().selectOption("0");
     await page.getByText("Начать с микрофоном").click();
     await page.getByRole("button", { name: "Пауза", exact: true }).click();
@@ -393,6 +538,7 @@ test("пересказ, черновик, сравнение профилей и
   await nav("Речевой тренажёр");
   await page.locator(".chips").getByText("Пересказ", { exact: true }).click();
   await page.locator(".row").first().click();
+  await practice(page);
   await page.getByText("Скрыть текст").click();
   await expect(page.getByText("Археологи нашли", { exact: false })).toHaveCount(
     0,
@@ -417,6 +563,7 @@ test("пересказ, черновик, сравнение профилей и
   await page.setViewportSize({ width: 360, height: 780 });
   await page.locator(".card").last().click();
   await page.getByRole("button", { name: /^Два филиала/ }).click();
+  await practice(page);
   await expect(page.locator("table tr")).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,

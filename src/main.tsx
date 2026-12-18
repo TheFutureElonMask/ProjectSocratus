@@ -169,11 +169,31 @@ function App({ initial, config }: { initial: Attempt[]; config: Settings }) {
     ).size,
     xp = logs.reduce((s, l) => s + l.xp, 0);
   useEffect(() => {
+    function openLesson() {
+      if (!location.hash.startsWith("#lesson/")) return;
+      const lesson = lookup.get(location.hash.slice(8));
+      if (!lesson) return;
+      go(
+        lesson.bridge ? 4 : lesson.speech ? 2 : lesson.task ? 5 : 3,
+        lesson.group,
+      );
+      setQueue([lesson]);
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+    }
+    openLesson();
+    window.addEventListener("hashchange", openLesson);
     const leave = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenu(false);
     };
     window.addEventListener("keydown", leave);
-    return () => window.removeEventListener("keydown", leave);
+    return () => {
+      window.removeEventListener("keydown", leave);
+      window.removeEventListener("hashchange", openLesson);
+    };
   }, []);
   const repeat = catalog.filter((e) => {
     const l = latest.get(e.id);
@@ -324,7 +344,7 @@ function App({ initial, config }: { initial: Attempt[]; config: Settings }) {
           onClick={() => setMenu(false)}
         />
       )}
-      <main>
+      <main className={task ? "training" : undefined}>
         <div className="mobileBrand">
           <button title="Меню" onClick={() => setMenu(!menu)}>
             <Menu />
@@ -370,6 +390,7 @@ function App({ initial, config }: { initial: Attempt[]; config: Settings }) {
               logs={logs}
               settings={settings}
               control={control}
+              onControl={program ? undefined : () => setControl(true)}
               save={save}
               transfer={related ? () => start([related]) : undefined}
               next={() => {
@@ -409,10 +430,15 @@ function App({ initial, config }: { initial: Attempt[]; config: Settings }) {
                 <p>
                   {tracks[settings.track]} · ~{settings.minutes} минут
                 </p>
-                <button onClick={() => train()}>
-                  <Play fill="currentColor" />
-                  {today ? "Продолжить" : "Начать тренировку"}
-                </button>
+                <div className="actions">
+                  <button onClick={() => train()}>
+                    <Play fill="currentColor" />
+                    {today ? "Продолжить" : "Начать тренировку"}
+                  </button>
+                  <a className="sample-link" href="#lesson/lab-0-1">
+                    Разобрать пример
+                  </a>
+                </div>
               </div>
             </div>
             <div className="between my-5 flex-wrap gap-3">
@@ -750,7 +776,11 @@ function App({ initial, config }: { initial: Attempt[]; config: Settings }) {
                       {l.seconds ?? "—"} с · Подсказок: {l.hints} · Уверенность:{" "}
                       {l.confidence ?? "—"}
                       {l.confidence !== undefined ? "%" : ""}{" "}
-                      {e?.lab !== undefined ? "· seed " + l.seed : ""}
+                      {!e?.base &&
+                      (e?.lab === 0 || e?.lab === 5) &&
+                      l.seed !== undefined
+                        ? "· Код опыта " + l.seed
+                        : ""}
                     </small>
                     <p className="whitespace-pre-wrap">
                       {l.response} {l.note}

@@ -3,15 +3,72 @@ import { useRef, useState } from "react";
 import type { Entry, Settings } from "./learning";
 import { Recorder } from "./Audio";
 import { qualities, twists, type Speech } from "./speech";
+
+const prep = [
+  ["Позиция", "Что вы думаете? Ответьте одной фразой.", "Я считаю, что…"],
+  [
+    "Причина",
+    "Почему вы так думаете? Выберите одно основание.",
+    "Главная причина в том, что…",
+  ],
+  [
+    "Пример",
+    "Вспомните конкретный случай, где это проявилось.",
+    "Например, однажды…",
+  ],
+  ["Вывод", "Вернитесь к вопросу. Что следует из примера?", "Поэтому я бы…"],
+];
+
+function PrepGuide({ level }: { level: number }) {
+  const [open, setOpen] = useState(level < 5);
+  const [step, setStep] = useState(0);
+  return (
+    <div className="prep-guide">
+      <div className="between">
+        <b>План ответа · PREP</b>
+        <button
+          className="purple"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Убрать опоры" : "Показать опоры"}
+        </button>
+      </div>
+      {open && (
+        <>
+          <div className="prep-stages">
+            {prep.map(([name], i) => (
+              <button
+                key={name}
+                aria-pressed={i === step}
+                onClick={() => setStep(i)}
+              >
+                {i + 1}. {name}
+              </button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            {prep[step][1]}
+            <br />
+            <b>«{prep[step][2]}»</b>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 export function SpeechLab({
   s,
+  control,
   entry,
   settings,
   others,
   finish,
   reveal,
+  confidence,
 }: {
   s: Speech;
+  control: boolean;
   entry: Entry;
   settings: Settings;
   others: Speech[];
@@ -23,6 +80,7 @@ export function SpeechLab({
     feedback: string,
   ) => void;
   reveal: () => void;
+  confidence: React.ReactNode;
 }) {
   const [redraw, renew] = useState(0);
   const [draw, shuffle] = useState(false);
@@ -176,6 +234,7 @@ export function SpeechLab({
           : s.goal}{" "}
         {challenge}
       </p>
+      {s.mode === 0 && !control && !review && <PrepGuide level={entry.level} />}
       {s.mode === 9 && !started && !draw && (
         <button
           className="soft"
@@ -269,6 +328,11 @@ export function SpeechLab({
               )}
             </section>
           )}
+          {!review &&
+            started &&
+            !live &&
+            step === steps.length - 1 &&
+            confidence}
           {!review && started && (
             <div className="actions my-3">
               {s.mode === 1 && paused ? (

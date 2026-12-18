@@ -10,7 +10,6 @@ import {
   Tooltip,
 } from "recharts";
 import {
-  box,
   cities,
   initial,
   labs,
@@ -213,15 +212,14 @@ export function Lab({
   mode,
   i,
   seed,
-  setSeed,
+  confidence,
   finish,
   reveal,
-  control,
 }: {
   mode: number;
   i: number;
   seed: number;
-  setSeed: (n: number) => void;
+  confidence: React.ReactNode;
   finish: (
     ok: boolean,
     response: string,
@@ -229,7 +227,6 @@ export function Lab({
     feedback: string,
   ) => void;
   reveal: () => void;
-  control: boolean;
 }) {
   const dossier = dossiers[i];
   const [timeline, writeTimeline] = useState("");
@@ -255,8 +252,7 @@ export function Lab({
     [marks, setMarks] = useState<string[]>([]),
     [moves, setMoves] = useState<number[]>([]),
     [reasons, setReasons] = useState<string[]>([]);
-  const black = box(i, seed),
-    lab = labs[i],
+  const lab = labs[i],
     graph = graphs[i],
     data = dataSets[i],
     c = cases[i],
@@ -307,56 +303,30 @@ export function Lab({
     );
   });
   const state = states.at(-1)!,
-    budget = path === 1 ? 4 : 3,
-    remaining = black.remaining(inputs);
-  const options = [
-    black.rules,
-    [],
-    [],
-    data[4].split(";"),
-    c[2].split(";"),
-    [],
-  ][mode];
+    budget = path === 1 ? 4 : 3;
+  const options = [[], [], [], data[4].split(";"), c[2].split(";"), []][mode];
   const offset = (i * 7 + 2) % Math.max(1, options.length);
-  const answer = [black.target, -1, -1, 0, c[6], -1][mode];
-  // Контрольная точка не расходует бюджет. Для автомата сохраняем всю историю входов.
-  const domain =
-    mode === 0
-      ? black.domain
-      : Array.from({ length: 50 }, (_, j) => [
-          (j + 3) % 5,
-          (Math.floor(j / 5) + 2) % 5,
-          Math.floor(j / 25),
-        ]);
-  const unseen = domain.filter(
-    (pair) => !inputs.some((row) => pair.every((v, j) => row[j] === v)),
-  );
-  const challenge = unseen[0];
+  const answer = [-1, -1, -1, 0, c[6], -1][mode];
+  const challenge = Array.from({ length: 50 }, (_, j) => [
+    (j + 3) % 5,
+    (Math.floor(j / 5) + 2) % 5,
+    Math.floor(j / 25),
+  ]).find((pair) => !inputs.some((row) => pair.every((v, j) => row[j] === v)))!;
   const challengeLabel =
-    mode === 0
-      ? "Следующий ввод: " + (i === 4 ? challenge.join(", ") : challenge[0])
-      : lab[1] +
-        " = " +
-        challenge[0] +
-        ", " +
-        lab[2] +
-        " = " +
-        challenge[1] +
-        ", серия " +
-        (challenge[2] ? "Б" : "А");
-  const reserved =
-    mode === 0 &&
-    unseen.length === 1 &&
-    x === challenge[0] &&
-    y === challenge[1];
-  const design = inspectDesign(i, mode === 1 ? inputs : []);
-  const predicted =
-    mode === 0
-      ? black.sequence([...inputs, challenge], black.target).at(-1)
-      : lab[4](challenge[0], challenge[1], challenge[2] ?? 0);
+    lab[1] +
+    " = " +
+    challenge[0] +
+    ", " +
+    lab[2] +
+    " = " +
+    challenge[1] +
+    ", серия " +
+    (challenge[2] ? "Б" : "А");
+  const design = inspectDesign(i, inputs);
+  const predicted = lab[4](challenge[0], challenge[1], challenge[2]);
   const hit = forecast.trim() !== "" && Number(forecast) === predicted;
   const passed = [
-    guess === answer && remaining.length === 1 && hit,
+    false,
     hit && design.proof.length > 0,
     key.length === edges.length && key.every((k) => edges.includes(k)),
     guess === answer,
@@ -364,10 +334,7 @@ export function Lab({
     state.trust >= 6 && state.cash >= 2,
   ][mode];
   const criteria = [
-    [
-      "Предсказан выход для нового входа",
-      "Объяснено исключение ближайшей альтернативы",
-    ],
+    [],
     [
       "Есть контрольная пара с изменением одного фактора",
       "Проверено предсказание на новом режиме",
@@ -394,11 +361,7 @@ export function Lab({
     alt = turn(city, alt, a, seed).state;
   }
   const explanation = [
-    "Модель: " +
-      black.rules[black.target] +
-      ". Осталось совместимых моделей: " +
-      remaining.length +
-      ". Повторите выходы по порядку. Нулевое сокращение не исключает подготовку состояния для следующего хода.",
+    "",
     lab[5],
     graph[4] + " Связи: " + key.map((e) => graphLabel(e, nodes)).join("; "),
     data[5],
@@ -419,15 +382,13 @@ export function Lab({
   ][mode];
   const diagnostics = !review
     ? []
-    : mode === 0
-      ? black.review(inputs)
-      : mode === 1
-        ? design.proof.length
-          ? ["Сравнения в вашей серии:", ...design.proof]
-          : ["План не проверяет вопрос. Для зачёта: " + designs[i]]
-        : mode === 2
-          ? graphFeedback(nodes, key, edges)
-          : [];
+    : mode === 1
+      ? design.proof.length
+        ? ["Сравнения в вашей серии:", ...design.proof]
+        : ["План не проверяет вопрос. Для зачёта: " + designs[i]]
+      : mode === 2
+        ? graphFeedback(nodes, key, edges)
+        : [];
   const traps = [
     "Угадать правило, не отличив его от других",
     "Менять сразу два фактора и не повторять контроль",
@@ -437,7 +398,7 @@ export function Lab({
     "Считать отсроченный эффект мгновенным",
   ];
   const ready = [
-    inputs.length > 0 && !!forecast.trim(),
+    false,
     !!forecast.trim() && inputs.length >= 4 && design.repeated && design.paired,
     edges.length > 0,
     true,
@@ -478,57 +439,6 @@ export function Lab({
   return (
     <>
       <fieldset disabled={review}>
-        {(mode === 0 || mode === 5) && (
-          <label>
-            Код опыта (seed){" "}
-            <input
-              type="number"
-              min={0}
-              disabled={control || inputs.length > 0 || moves.length > 0}
-              value={seed}
-              onChange={(e) => setSeed(Number(e.target.value) >>> 0)}
-            />
-          </label>
-        )}
-        {mode === 0 && (
-          <>
-            <p>
-              Определите единственное правило, затем обоснуйте выбор и
-              предскажите следующий результат. Осталось опытов:{" "}
-              {black.budget - inputs.length}.{" "}
-              {i >= 6 &&
-                "Начальное состояние 0. Новый ввод меняет память. Выход счётчика или бита — после изменения."}
-            </p>
-            <div className="actions">
-              <Input name="x" value={x} change={setX} max={i === 4 ? 1 : 9} />
-              {i === 4 && <Input name="y" value={y} change={setY} max={1} />}
-              <button
-                className="soft"
-                disabled={reserved || inputs.length >= black.budget}
-                onClick={() => {
-                  setForecast("");
-                  setInputs([...inputs, [x, y]]);
-                }}
-              >
-                Испытать
-              </button>
-            </div>
-            {reserved && (
-              <small>Последний новый вход оставлен для прогноза.</small>
-            )}
-            {inputs.map((r, j) => {
-              const a = black.remaining(inputs.slice(0, j)).length,
-                b = black.remaining(inputs.slice(0, j + 1)).length;
-              return (
-                <p key={j}>
-                  {i === 4 ? r.join(", ") : r[0]} →{" "}
-                  {black.sequence(inputs, black.target)[j]} · моделей {a} → {b}{" "}
-                  · выигрыш {Math.log2(a / b).toFixed(2)} бит
-                </p>
-              );
-            })}
-          </>
-        )}
         {mode === 1 && (
           <>
             <p>
@@ -907,7 +817,7 @@ export function Lab({
               </button>
             );
           })}
-        {mode <= 1 && (
+        {mode === 1 && (
           <section>
             <b>Прогноз без дополнительного запроса</b>
             <p>{challengeLabel}</p>
@@ -920,11 +830,29 @@ export function Lab({
             <small>После нового опыта контрольная точка пересчитывается.</small>
           </section>
         )}
+        {!review && (
+          <div className="answer-guide">
+            <b>Что написать в ответе</b>
+            <p>
+              {
+                [
+                  "",
+                  "Какие два измерения проверяют вашу гипотезу? Назовите их результаты и объясните, что пока не удалось проверить.",
+                  "Проследите один путь от причины к результату. Что изменится при росте исходного фактора и почему?",
+                  "Покажите расчёт на выбранных строках. Что изменится, если взять другую группу или другой знаменатель?",
+                  "Сформулируйте итоговый вывод для заказчика. На какие источники он опирается и что может изменить ваше решение?",
+                  "Выберите один ход. Чем вы пожертвовали, что получили в том же раунде, что изменилось позже?",
+                ][mode]
+              }
+            </p>
+          </div>
+        )}
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Вывод, обоснование, ограничения и альтернативы"
         />
+        {!review && note.trim() && confidence}
         {!review && (
           <button
             className="primary"
@@ -953,26 +881,13 @@ export function Lab({
                 : "Нужно пересмотреть"}
           </h3>
           {options.length > 0 && <b>{options[answer]}</b>}
-          {mode <= 1 && (
+          {mode === 1 && (
             <p>
               Прогноз: {forecast}. Наблюдение: {predicted}.{" "}
               {hit ? "Совпало." : "Пересмотрите правило."}
             </p>
           )}
-          {mode === 0 && remaining.length > 1 && (
-            <p>
-              Ещё не исключены:{" "}
-              {remaining.map((j) => black.rules[j]).join("; ")}. Для зачёта
-              нужно отделить модель от всех альтернатив.
-            </p>
-          )}
           <p>{explanation}</p>
-          {mode === 0 && (
-            <small>
-              Ожидаемый выигрыш до наблюдения при равных весах моделей. Это
-              оценка одного шага, а не всей стратегии.
-            </small>
-          )}
           {diagnostics.map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -1001,7 +916,7 @@ export function Lab({
                 [
                   evidence,
                   options[guess],
-                  mode <= 1
+                  mode === 1
                     ? challengeLabel +
                       ". Прогноз " +
                       forecast +
